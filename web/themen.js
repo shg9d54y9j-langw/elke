@@ -197,8 +197,6 @@ export const THEMEN = [
     felder: [
       { key: 'naechste1', art: 'wahl', titel: 'Nächster Schritt im Frauenberufszentrum' },
       { key: 'naechste2', art: 'wahl', titel: 'Workshop', leer: 'Kein Workshop' },
-      { key: 'amsvereinbarung', art: 'text', mikro: true, titel: 'Vereinbarung mit dem AMS', hilfe: 'Berater_in und Datum' },
-      { key: 'foerderung', art: 'text', mikro: true, titel: 'Förderung beantragt', hilfe: 'MeinAMS und Datum' },
       { key: 'cb_quali', art: 'haken', titel: 'Qualifizierung empfohlen' },
       { key: 'quali', art: 'lang', titel: 'Welche Qualifizierung?', hilfe: 'Institut, M- und V-Nummer, Bezeichnung, Umfang, Kosten, Dauer, Beginn und Ende', wenn: d => d.cb_quali },
       { key: 'cb_keine', art: 'haken', titel: 'Keine weitere Unterstützung gewünscht oder erforderlich' },
@@ -251,7 +249,10 @@ export function offen(d) {
     .map(f => ({ thema: t, titel: f.titel || t.titel })))
 }
 
-/** Übersetzt die Angaben in die Felder der Word-Vorlage. */
+/**
+ * Übersetzt die Angaben in die Felder der Word-Vorlage.
+ * amsvereinbarung und foerderung füllt die AMS-Beraterin aus: Sie werden nicht abgefragt und bleiben leer.
+ */
 export function alsBericht(d) {
   const gilt = {}
   for (const t of aktiveThemen(d)) for (const f of t.felder) if (f.key && sichtbar(f, d)) gilt[f.key] = f
