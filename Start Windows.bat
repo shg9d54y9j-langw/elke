@@ -2,18 +2,19 @@
 chcp 65001 >nul
 title Berichts-Helfer
 cd /d "%~dp0"
-where node >nul 2>nul
-if errorlevel 1 (
-  echo Zuerst bitte Node.js installieren: https://nodejs.org ^(Version LTS^)
-  echo Danach diese Datei noch einmal starten.
+set "NODE=node"
+if exist "laufzeit\node.exe" set "NODE=%~dp0laufzeit\node.exe"
+if not exist server.js (
+  echo Bitte zuerst den ganzen Ordner entpacken:
+  echo Rechtsklick auf die ZIP-Datei, dann "Alle extrahieren".
   pause
   exit /b 1
 )
 if not exist node_modules (
-  echo Der Berichts-Helfer wird eingerichtet. Das passiert nur einmal.
-  call npm install --omit=dev --no-audit --no-fund
-  if errorlevel 1 ( pause & exit /b 1 )
+  echo Es fehlen Dateien. Bitte das Paket noch einmal vollständig entpacken.
+  pause
+  exit /b 1
 )
-if not exist modell call npm run --silent einrichten
-node server.js --oeffnen
+if not exist modell "%NODE%" --use-system-ca werkzeuge\modell-laden.js
+"%NODE%" --use-system-ca server.js --oeffnen
 pause

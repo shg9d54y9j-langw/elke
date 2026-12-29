@@ -35,3 +35,11 @@ test('Lange Aufnahmen werden vollständig geteilt', () => {
   assert.ok(teile.every(t => t.length <= 16000 * 30))
   assert.equal(teile.reduce((n, t) => n + t.length, 0), ton.length)
 })
+
+test('Nicht eingetragene Namen nach einer Anrede werden ersetzt', () => {
+  const ein = 'Gespräch mit Frau Berger und Herrn Dr. Huber-Moser, Frau und Mann'
+  const { text, einsetzen } = verbergen(ein, [])
+  assert.doesNotMatch(text, /Berger|Huber|Moser/)
+  assert.match(text, /Frau und Mann/)
+  assert.equal(einsetzen(text), ein)
+})

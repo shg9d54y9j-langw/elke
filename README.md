@@ -37,3 +37,7 @@ Das voreingestellte Modell setzt voraus, dass Anthropic Anfragen 30 Tage aufbewa
 - `npm test` führt die Tests aus
 
 Neue Formularversion: in Word als `.docx` speichern und `python3 werkzeuge/vorlage-vorbereiten.py neu.docx vorlage/vorlage.docx` ausführen (braucht `lxml`). Ändern sich Felder, bricht das Skript ab, und die Listen darin müssen angepasst werden.
+
+## Windows-Paket
+
+`python3 werkzeuge/paket-windows.py zielordner` baut `Berichts-Helfer-Windows.zip` mit Node und allen Bibliotheken. Die Anleitung dazu liegt in `anleitung/`. GitHub Actions testet das Paket auf Windows mit einer Ersatzvorlage.

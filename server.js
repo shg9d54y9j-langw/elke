@@ -55,11 +55,12 @@ const api = {
 
   'POST /api/schluessel': async req => {
     const { schluessel } = JSON.parse(await koerper(req, 2000))
-    if (!/^sk-ant-[\w-]{20,}$/.test(schluessel ?? '')) throw Object.assign(new Error('Das sieht nicht wie ein Schlüssel aus. Er beginnt mit „sk-ant-“.'), { status: 400 })
+    if (schluessel !== '' && !/^sk-ant-[\w-]{20,}$/.test(schluessel ?? '')) throw Object.assign(new Error('Das sieht nicht wie ein Schlüssel aus. Er beginnt mit „sk-ant-“.'), { status: 400 })
     const alt = existsSync(ENV) ? await readFile(ENV, 'utf8') : ''
     const zeilen = alt.split('\n').filter(z => z.trim() && !z.startsWith('ANTHROPIC_API_KEY='))
-    await writeFile(ENV, [...zeilen, `ANTHROPIC_API_KEY=${schluessel}`, ''].join('\n'), { mode: 0o600 })
-    process.env.ANTHROPIC_API_KEY = schluessel
+    await writeFile(ENV, [...zeilen, ...(schluessel ? [`ANTHROPIC_API_KEY=${schluessel}`] : []), ''].join('\n'), { mode: 0o600 })
+    if (schluessel) process.env.ANTHROPIC_API_KEY = schluessel
+    else delete process.env.ANTHROPIC_API_KEY
     schluesselGeaendert()
     return { ok: true }
   },
@@ -98,6 +99,10 @@ const server = http.createServer(async (req, res) => {
 })
 
 function oeffnen(url) {
+  // Unter Windows bevorzugt Firefox, sonst den Standardbrowser
+  const firefox = [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA]
+    .filter(Boolean).map(p => path.join(p, 'Mozilla Firefox', 'firefox.exe')).find(p => existsSync(p))
+  if (process.platform === 'win32' && firefox) return void spawn(firefox, [url], { stdio: 'ignore', detached: true }).on('error', () => {}).unref()
   const [befehl, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]]
   spawn(befehl, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref()
 }

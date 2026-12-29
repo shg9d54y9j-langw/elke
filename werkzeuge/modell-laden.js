@@ -1,7 +1,7 @@
 // Lädt einmalig das Sprachmodell für das Diktat (ca. 490 MB). Danach läuft die Erkennung ohne Internet.
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
-import { createWriteStream, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
+import { createReadStream, createWriteStream, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
@@ -20,13 +20,20 @@ rmSync(tmp, { recursive: true, force: true })
 mkdirSync(tmp)
 try {
   console.log('Das Sprachmodell für das Diktat wird geladen. Das passiert nur einmal.')
-  const antwort = await fetch(URL_)
-  if (!antwort.ok) throw new Error(`Download fehlgeschlagen (${antwort.status})`)
-  const gesamt = Number(antwort.headers.get('content-length'))
+  // Schon von Hand heruntergeladen und in den Ordner gelegt?
+  const lokal = path.join(wurzel, `${NAME}.tar.bz2`)
+  let quelle, gesamt = 0
+  if (existsSync(lokal)) quelle = createReadStream(lokal)
+  else {
+    const antwort = await fetch(URL_).catch(() => null)
+    if (!antwort?.ok) throw new Error(`Der Download ist hier nicht möglich. Das Diktat fehlt vorerst, alles andere funktioniert.\nSo geht es von Hand: diese Adresse im Browser öffnen und die Datei in den Ordner Berichts-Helfer legen:\n${URL_}`)
+    quelle = antwort.body
+    gesamt = Number(antwort.headers.get('content-length'))
+  }
   const hash = createHash('sha256')
   const datei = createWriteStream(path.join(tmp, 'modell.tar.bz2'))
   let geladen = 0, gemeldet = 0
-  for await (const teil of antwort.body) {
+  for await (const teil of quelle) {
     hash.update(teil)
     if (!datei.write(teil)) await new Promise(r => datei.once('drain', r))
     geladen += teil.length
@@ -36,7 +43,8 @@ try {
   await new Promise((r, f) => datei.end(e => e ? f(e) : r()))
   if (hash.digest('hex') !== SHA256) throw new Error('Die Datei ist beschädigt. Bitte noch einmal versuchen.')
   console.log('Wird entpackt ...')
-  const tar = spawnSync('tar', ['-xjf', 'modell.tar.bz2'], { cwd: tmp, stdio: 'inherit' })
+  const befehl = process.platform === 'win32' ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar'
+  const tar = spawnSync(befehl, ['-xjf', 'modell.tar.bz2'], { cwd: tmp, stdio: 'inherit' })
   if (tar.status !== 0) throw new Error('Entpacken fehlgeschlagen.')
   renameSync(path.join(tmp, NAME), ziel)
   console.log('Fertig.')

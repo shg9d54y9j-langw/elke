@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de-AT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Anleitung Berichts-Helfer</title>
+<style>
+body { margin: 0; background: #f3f8fb; color: #1d3040; font: 18px/1.55 "Segoe UI", system-ui, sans-serif; }
+main { max-width: 44rem; margin: 0 auto; padding: 2.5rem 1.2rem 4rem; }
+h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .5rem; } h2 { font-size: 1.3rem; margin: 2.2rem 0 .6rem; color: #234d71; }
+li { margin: .55rem 0; } code { background: #e3eff8; padding: .1rem .35rem; border-radius: 5px; overflow-wrap: anywhere; }
+.kasten { background: #fdf4dc; border-radius: 12px; padding: .9rem 1.1rem; } a { color: #2c5f8a; }
+table { border-collapse: collapse; width: 100%; background: #fff; } th, td { border: 1px solid #cbd9e3; padding: .55rem .7rem; text-align: left; vertical-align: top; }
+ul.haken { list-style: none; padding: 0; } ul.haken li::before { content: "☐"; margin-right: .6rem; } ul.haken li { padding-left: 1.7rem; text-indent: -1.7rem; }
+@media print { body { background: #fff; font-size: 11pt; } main { padding: 0; } }
+</style></head><body><main>
+<h1>Berichts-Helfer einrichten</h1>
+<p>Für Windows und Firefox. Es wird nichts fest installiert, ein Administrator-Passwort ist normalerweise nicht nötig.</p>
+<p class="kasten"><b>Vorher:</b> Bitte in der Arbeit fragen, ob das Programm auf dem PC verwendet werden darf. Das <a href="Datenschutz.html">Datenschutz-Blatt</a> hilft bei dieser Frage.</p>
+<h2>Einmal einrichten</h2>
+<ol>
+<li>Die Datei <code>Berichts-Helfer-Windows.zip</code> in den Ordner „Downloads“ speichern.</li>
+<li>Rechtsklick auf die Datei, dann <b>Eigenschaften</b>. Steht unten „Zulassen“, dort ein Häkchen setzen und <b>OK</b> klicken.</li>
+<li>Rechtsklick auf die Datei, dann <b>Alle extrahieren</b>. Als Ziel einen Ordner auf dem eigenen PC wählen, keinen gemeinsamen Netzwerkordner.</li>
+<li>Den Ordner <b>Berichts-Helfer</b> öffnen und <b>Start Windows</b> doppelklicken.</li>
+<li>Beim ersten Mal wird die Spracherkennung geladen (rund 490 MB). Das dauert einige Minuten. Danach öffnet sich Firefox von selbst.</li>
+<li>Auf der Startseite unter <b>KI einschalten</b> den KI-Schlüssel einfügen (beginnt mit <code>sk-ant-</code>) und <b>Einschalten</b> klicken. Der Schlüssel bleibt danach auf diesem PC gespeichert.</li>
+<li>Beim ersten Diktat fragt Firefox nach dem Mikrofon: <b>Erlauben</b> klicken.</li>
+</ol>
+<p>Praktisch: Rechtsklick auf <b>Start Windows</b>, dann „Senden an“ und „Desktop (Verknüpfung erstellen)“.</p>
+<h2>Jedes Mal</h2>
+<ol>
+<li><b>Start Windows</b> doppelklicken. Das schwarze Fenster offen lassen.</li>
+<li>In Firefox auf <b>Neuer Bericht</b> klicken und Thema für Thema ausfüllen.</li>
+<li>Jeden Text der KI durchlesen: Stimmt alles und ist nichts dazuerfunden? Keine Diagnosen oder andere heikle Angaben eintippen, die der Bericht nicht braucht.</li>
+<li>Am Ende alles noch einmal durchlesen und <b>Als Word herunterladen</b> klicken.</li>
+<li>Das Word-Dokument aus „Downloads“ dorthin verschieben, wo Berichte in der Arbeit abgelegt werden.</li>
+<li>Im Berichts-Helfer <b>Bericht löschen</b> klicken und das schwarze Fenster schließen.</li>
+</ol>
+<h2>Wenn etwas nicht klappt</h2>
+<ul>
+<li><b>„Der Computer wurde durch Windows geschützt“:</b> Windows kennt das Programm nicht. Wenn die Arbeit es erlaubt hat: „Weitere Informationen“, dann „Trotzdem ausführen“. Fehlt dieser Knopf, muss die IT helfen.</li>
+<li><b>Firefox öffnet sich nicht:</b> Firefox selbst starten und oben <code>http://localhost:4321</code> eingeben.</li>
+<li><b>Seite nicht erreichbar:</b> Das schwarze Fenster ist zu. <b>Start Windows</b> noch einmal doppelklicken.</li>
+<li><b>Es entstehen keine ganzen Sätze:</b> Der KI-Schlüssel fehlt, ist abgelaufen oder das Netzwerk der Arbeit sperrt <code>api.anthropic.com</code>. Dann hilft die IT.</li>
+<li><b>Diktieren fehlt:</b> Die Spracherkennung konnte nicht geladen werden. Im schwarzen Fenster steht eine Adresse. Diese in Firefox öffnen, die Datei in den Ordner Berichts-Helfer legen, nicht entpacken, und neu starten.</li>
+<li><b>Der angefangene Bericht ist weg:</b> Er bleibt höchstens 14 Tage gespeichert. Auch privates Surfen oder das automatische Löschen der Chronik in Firefox entfernt ihn.</li>
+</ul>
+</main></body></html>

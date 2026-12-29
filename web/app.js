@@ -5,6 +5,7 @@ import { vorlageLaden } from './dokument.js'
 import * as plattform from './plattform.js'
 
 const SPEICHER = 'bericht', PROFIL = 'trainerin'
+const TAGE = 14 // so lange bleibt ein Entwurf höchstens gespeichert
 const $ = s => document.querySelector(s)
 const buehne = $('#buehne')
 const MIKRO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3"/></svg>'
@@ -28,7 +29,16 @@ function el(name, attr = {}, ...kinder) {
 // ---------- Speichern ----------
 
 function laden() {
-  try { return JSON.parse(gemerkt(SPEICHER)) } catch { return null }
+  try {
+    const alt = JSON.parse(gemerkt(SPEICHER))
+    if (alt && Date.now() - (alt.zeit ?? 0) > TAGE * 86_400_000) { loeschen(); return null }
+    return alt
+  } catch { return null }
+}
+function loeschen() {
+  clearTimeout(speicherUhr)
+  d = {}
+  try { localStorage.removeItem(SPEICHER) } catch { /* kein Speicher, nichts zu löschen */ }
 }
 function gemerkt(name) {
   try { return localStorage.getItem(name) } catch { return null }
@@ -42,7 +52,7 @@ function jetztSpeichern() {
   clearTimeout(speicherUhr)
   if (ort === 'start') return
   try {
-    localStorage.setItem(SPEICHER, JSON.stringify({ d, ort }))
+    localStorage.setItem(SPEICHER, JSON.stringify({ d, ort, zeit: Date.now() }))
     if (d.trainerin) localStorage.setItem(PROFIL, d.trainerin)
     $('#gespeichert').textContent = 'Gespeichert'
     $('#gespeichert').classList.add('da')
@@ -444,7 +454,7 @@ function startFenster() {
   const wer = alt && [alt.d.vorname, alt.d.nachname].filter(Boolean).join(' ')
   const neu = async () => {
     if (alt && !await fragen('Neuen Bericht beginnen?', `Der Bericht${wer ? ` von ${wer}` : ''} wird aus dem Berichts-Helfer gelöscht. Heruntergeladene Word-Dateien bleiben erhalten.`, 'Neu beginnen')) return
-    try { localStorage.removeItem(SPEICHER) } catch { /* kein Speicher, nichts zu löschen */ }
+    loeschen()
     neuerBericht()
   }
   return el('section', { className: 'fenster start' },
@@ -453,21 +463,30 @@ function startFenster() {
       alt && el('button', { type: 'button', className: 'haupt', onclick: () => { d = alt.d; wechseln(alt.ort) } }, wer ? `Weiter mit ${wer}` : 'Weiterschreiben'),
       el('button', { type: 'button', className: alt ? 'zweit' : 'haupt', onclick: neu }, 'Neuer Bericht')),
     plattform.HINWEIS && el('p', { className: 'fragen' }, plattform.HINWEIS),
-    !status.ki && plattform.schluesselSpeichern && schluesselKasten(),
+    plattform.schluesselSpeichern && kiKasten(),
     ...plattform.fehlt(status).map(t => el('p', { className: 'hilfe' }, t)))
 }
 
-function schluesselKasten() {
-  const feld = el('input', { type: 'password', 'aria-label': 'KI-Schlüssel', placeholder: 'sk-ant-...', autocomplete: 'off' })
+/** Die KI arbeitet erst, wenn ein Schlüssel eingetragen ist. */
+function kiKasten() {
   const meldung = el('p', { className: 'meldung fehler', role: 'alert' })
-  const kasten = el('div', { className: 'einrichten' },
-    el('h2', {}, 'KI einrichten'), el('p', { className: 'meldung' }, 'Damit aus Stichworten ganze Sätze werden, einmal den Schlüssel einfügen. Er wird nur auf diesem Computer gespeichert.'),
-    el('form', { onsubmit: async e => {
-      e.preventDefault()
-      try { await plattform.schluesselSpeichern(feld.value.trim()) } catch (fehler) { meldung.textContent = fehler.message; return }
-      status.ki = true
-      kasten.replaceChildren(el('p', { role: 'status' }, 'Der Schlüssel ist gespeichert.'))
-    } }, feld, el('button', { type: 'submit', className: 'haupt' }, 'Speichern')), meldung)
+  const neu = () => kasten.replaceWith(kiKasten())
+  const versuchen = async schluessel => {
+    try { await plattform.schluesselSpeichern(schluessel) } catch (fehler) { meldung.textContent = fehler.message; return }
+    status.ki = Boolean(schluessel)
+    neu()
+  }
+  let kasten
+  if (status.ki) {
+    kasten = el('div', { className: 'einrichten' }, el('p', {}, 'Die KI ist eingeschaltet. Stichworte gehen mit Platzhaltern statt Namen an Anthropic.'), meldung,
+      el('div', {}, el('button', { type: 'button', className: 'zweit', onclick: () => versuchen('') }, 'KI ausschalten')))
+    return kasten
+  }
+  const feld = el('input', { type: 'password', 'aria-label': 'KI-Schlüssel', placeholder: 'sk-ant-...', autocomplete: 'off' })
+  kasten = el('div', { className: 'einrichten' }, el('h2', {}, 'KI einschalten'),
+    el('p', {}, 'Damit aus Stichworten ganze Sätze werden, einmal den Schlüssel einfügen. Die Stichworte gehen dann an Anthropic in den USA. Namen werden ersetzt, Angaben etwa zur Gesundheit aber nicht.'),
+    el('form', { onsubmit: e => { e.preventDefault(); versuchen(feld.value.trim()) } },
+      feld, el('button', { type: 'submit', className: 'haupt' }, 'Einschalten')), meldung)
   return kasten
 }
 
@@ -498,12 +517,19 @@ function fertigFenster() {
     }
     knopf.disabled = false
   } }, 'Als Word herunterladen')
+  const weg = el('button', { type: 'button', className: 'zweit', onclick: async () => {
+    if (!await fragen('Bericht hier löschen?', 'Alle Angaben zu diesem Bericht werden aus dem Berichts-Helfer gelöscht. Bitte vorher prüfen, ob das Word-Dokument gespeichert ist.', 'Löschen')) return
+    ort = 'start'
+    loeschen()
+    wechseln('start', true)
+  } }, 'Bericht löschen')
   return el('section', { className: 'fenster' },
     el('div', { className: 'kopftext' }, el('h1', {}, fehlt.length ? 'Fast geschafft' : 'Der Bericht ist fertig'), el('p', {}, 'Bitte noch einmal durchlesen und dann herunterladen.')),
     fehlt.length ? el('div', { className: 'offen' }, el('b', {}, 'Hier fehlt noch etwas'), el('div', { className: 'pillen' }, ...fehlt.map(x => el('button', { type: 'button', onclick: () => wechseln(x.thema.id, true) }, x.titel)))) : null,
     el('div', { className: 'feld' }, el('label', { htmlFor: 'dateiname' }, 'Dateiname'), name),
     el('div', { className: 'reihe' }, el('button', { type: 'button', className: 'zweit', onclick: () => wechseln(themen.at(-1).id, true) }, 'Zurück'), el('div', { className: 'rechts' }, el('button', { type: 'button', className: 'zweit', onclick: () => { jetztSpeichern(); wechseln('start', true) } }, 'Zur Startseite'), knopf)),
     meldung,
+    el('div', { className: 'reihe' }, el('p', { className: 'hilfe' }, `Word-Dokument gespeichert? Dann den Entwurf hier löschen. Sonst verschwindet er nach ${TAGE} Tagen, sobald der Berichts-Helfer wieder geöffnet wird.`), weg),
     el('div', { className: 'vorschau' }, ...themen.map(t => {
       const zeilen = t.felder.filter(f => f.key && sichtbar(f, d)).map(f => [f.titel, anzeige(f)]).filter(z => z[1])
       return zeilen.length ? el('section', {}, el('h2', {}, t.titel), el('button', { type: 'button', 'aria-label': `${t.titel} ändern`, onclick: () => wechseln(t.id, true) }, 'Ändern'),

@@ -7,6 +7,8 @@ const NUMMERN = [
 ]
 const TITEL = new Set(['frau', 'herr', 'mag', 'dr', 'dipl', 'ing', 'msc', 'bsc', 'von', 'van', 'der', 'den', 'und', 'geb', 'geboren'])
 
+const ANREDE = /(?<!\p{L})((?:Frau|Herrn?|Familie|Dr\.|Mag\.|DI|Ing\.)(?:\s+(?:Dr\.|Mag\.|DI|Ing\.))*\s+)(\p{Lu}[\p{L}'’-]+)/gu
+
 const sicher = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** Zerlegt "Mag. Anna Muster-Huber" in alle Bestandteile, die ersetzt werden sollen. */
@@ -36,6 +38,8 @@ export function verbergen(text, namen) {
     }
     return schon.get(original)
   }
+  // Auch nicht eingetragene Namen, wenn eine Anrede davorsteht
+  text = text.replace(ANREDE, (m, anrede, name) => anrede + name.replace(/\p{L}[\p{L}'’-]*/gu, n => TITEL.has(n.toLowerCase()) ? n : platz(n, 'P')))
   for (const muster of NUMMERN) text = text.replace(muster, m => platz(m, 'N'))
   const teile = namensteile(namen)
   if (teile.length) {

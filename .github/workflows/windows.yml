@@ -1,0 +1,53 @@
+name: Windows-Paket
+on:
+  push:
+    paths: ['.github/workflows/windows.yml', 'werkzeuge/**', 'Start Windows.bat', 'server.js', 'diktat.js', 'package*.json']
+permissions:
+  contents: read
+jobs:
+  testen:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Bauen (mit Ersatzvorlage, das Formular liegt nicht im Repository)
+        shell: bash
+        run: |
+          mkdir -p vorlage && echo ersatz > vorlage/vorlage.docx
+          python werkzeuge/paket-windows.py "$RUNNER_TEMP/bau"
+      - name: Entpacken und per Doppelklick-Datei starten
+        shell: pwsh
+        run: |
+          $ordner = "$env:RUNNER_TEMP\Mama Prüfung"
+          Expand-Archive "$env:RUNNER_TEMP\bau\Berichts-Helfer-Windows.zip" $ordner
+          # Node aus dem Suchpfad nehmen, damit wirklich das mitgelieferte läuft
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          Start-Process "$ordner\Berichts-Helfer\Start Windows.bat"
+          $status = $null
+          foreach ($i in 1..80) {
+            Start-Sleep 5
+            try { $status = Invoke-RestMethod http://localhost:4321/api/status; break } catch { }
+          }
+          $status | ConvertTo-Json
+          if (-not $status.diktat) { throw 'Server oder Diktat nicht bereit' }
+          if ($status.ki) { throw 'Die KI darf ohne Schlüssel nicht an sein' }
+          Start-Sleep 5
+          Get-Process node | Select-Object Path | Format-List
+          if (-not (Get-Process firefox -ErrorAction SilentlyContinue)) { throw 'Firefox wurde nicht geöffnet' }
+          'Firefox ist offen'
+      - name: Diktat erkennen
+        shell: bash
+        run: |
+          cat > pruefen.mjs <<'JS'
+          import { readFileSync, readdirSync } from 'node:fs'
+          const ordner = process.argv[2] + '/modell/test_wavs'
+          const b = readFileSync(`${ordner}/de.wav`)
+          const i = b.indexOf('data') + 8, n = (b.length - i) >> 1
+          const f = Float32Array.from({ length: n }, (_, k) => b.readInt16LE(i + 2 * k) / 32768)
+          const r = await fetch('http://localhost:4321/api/diktat', { method: 'POST', body: f })
+          const t = await r.text(); console.log(r.status, t)
+          if (!r.ok || !/Wurst/.test(t)) process.exit(1)
+          JS
+          node pruefen.mjs "$RUNNER_TEMP/Mama Prüfung/Berichts-Helfer"

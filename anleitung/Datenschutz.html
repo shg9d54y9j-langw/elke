@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="de-AT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Datenschutz Berichts-Helfer</title>
+<style>
+body { margin: 0; background: #f3f8fb; color: #1d3040; font: 18px/1.55 "Segoe UI", system-ui, sans-serif; }
+main { max-width: 44rem; margin: 0 auto; padding: 2.5rem 1.2rem 4rem; }
+h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .5rem; } h2 { font-size: 1.3rem; margin: 2.2rem 0 .6rem; color: #234d71; }
+li { margin: .55rem 0; } code { background: #e3eff8; padding: .1rem .35rem; border-radius: 5px; overflow-wrap: anywhere; }
+.kasten { background: #fdf4dc; border-radius: 12px; padding: .9rem 1.1rem; } a { color: #2c5f8a; }
+table { border-collapse: collapse; width: 100%; background: #fff; } th, td { border: 1px solid #cbd9e3; padding: .55rem .7rem; text-align: left; vertical-align: top; }
+ul.haken { list-style: none; padding: 0; } ul.haken li::before { content: "☐"; margin-right: .6rem; } ul.haken li { padding-left: 1.7rem; text-indent: -1.7rem; }
+@media print { body { background: #fff; font-size: 11pt; } main { padding: 0; } }
+</style></head><body><main>
+<h1>Datenschutz beim Berichts-Helfer</h1>
+<p>Für die Geschäftsführung, Datenschutzbeauftragte und IT. Dieses Blatt beschreibt die Technik und offene Entscheidungen. Es ist keine Rechtsberatung und keine Bestätigung, dass alle Vorgaben erfüllt sind.</p>
+<h2>Welche Daten</h2>
+<p>Teilnehmerinnen-Berichte für das AMS: Name, SV-Nummer, Beruf, Kinder und Betreuungsverlauf. Dazu können Angaben zu Gesundheit, Schwangerschaft, Fluchthintergrund, Gewalt oder Haft kommen. Gesundheitsdaten sind besonders geschützt (Art. 9 DSGVO), für Angaben zu Straftaten gilt Art. 10.</p>
+<h2>Was auf dem PC bleibt</h2>
+<table>
+<tr><th>Was</th><th>Wo und wie lange</th></tr>
+<tr><td>Diktat</td><td>Wird auf dem PC erkannt, Ton wird nicht gespeichert.</td></tr>
+<tr><td>Angaben im Formular</td><td>Unverschlüsselt im Firefox-Profil des angemeldeten Windows-Benutzers. Weg nach „Bericht löschen“ oder „Neuer Bericht“, sonst nach 14 Tagen beim nächsten Öffnen.</td></tr>
+<tr><td>Name der Trainerin</td><td>Bleibt im Firefox-Profil gespeichert, damit er nicht jedes Mal einzutippen ist.</td></tr>
+<tr><td>Word-Dokument</td><td>Entsteht auf dem PC und landet im Ordner „Downloads“. Ablage und Löschung regelt der Betrieb.</td></tr>
+<tr><td>KI-Schlüssel</td><td>Unverschlüsselt in der Datei <code>.env</code> im Programmordner. „KI ausschalten“ löscht ihn.</td></tr>
+<tr><td>Netzwerk</td><td>Der Dienst ist nur vom PC selbst erreichbar. Internet braucht er für die KI (siehe unten) und einmalig für den Download der Spracherkennung von GitHub, dabei ohne Berichtsdaten.</td></tr>
+</table>
+<p>Voraussetzungen am PC: eigenes Windows-Konto, Bildschirmsperre, verschlüsselte Festplatte (BitLocker), aktuelle Updates.</p>
+<h2>Vor dem Einsatz zu klären</h2>
+<ul class="haken">
+<li>Der Betrieb gibt das Programm frei (Geschäftsführung, IT).</li>
+<li>Es widerspricht nicht der Datenschutzvereinbarung mit dem AMS.</li>
+<li>Es ist im Verzeichnis der Verarbeitungstätigkeiten berücksichtigt (Art. 30 DSGVO).</li>
+<li>Ablageort und Löschfrist der Word-Dokumente sind festgelegt.</li>
+</ul>
+<h2>Was an die KI geht</h2>
+<p>Sobald ein Schlüssel eingetragen ist, gehen beim Schreiben der Texte die Stichworte an die Claude API von Anthropic (USA). Eingetragene Namen, Namen nach „Frau“ oder „Herr“, SV-Nummern, Telefonnummern und E-Mail-Adressen werden ersetzt. Das ist eine Pseudonymisierung und keine Anonymisierung: Der Inhalt, auch Gesundheitsangaben, wird übertragen, und einzelne Namen können durchrutschen. Das voreingestellte Modell setzt eine Speicherung von 30 Tagen beim Anbieter voraus. Ohne Schlüssel wird nichts an die KI gesendet.</p>
+<p>Zur Freigabe der KI gehören diese Punkte, am besten schriftlich:</p>
+<ul class="haken">
+<li>Das AMS ist vorab schriftlich informiert und hat keinen Einspruch erhoben oder zugestimmt. Die Verhaltensregeln der privaten Bildungseinrichtungen sehen dafür laut unserer Suche mindestens zwei Wochen Vorlauf vor. Das Original (siehe Quellen) konnten wir nicht selbst öffnen, bitte dort und im eigenen Vertrag mit dem AMS nachlesen.</li>
+<li>Der Betrieb selbst hat das Konto und den Vertrag zur Auftragsverarbeitung mit Anthropic (Art. 28). Ein privater Schlüssel eines Familienmitglieds reicht nicht.</li>
+<li>Rechtsgrundlage für besondere Daten (Art. 9) und Übermittlung in die USA (Art. 44 ff.) sind geprüft.</li>
+<li>Die Notwendigkeit einer Datenschutz-Folgenabschätzung ist geprüft (Art. 35).</li>
+<li>Die Teilnehmerinnen sind informiert (Art. 13).</li>
+<li>Jeder KI-Text wird vor der Weitergabe von der Trainerin geprüft.</li>
+</ul>
+<h2>Quellen</h2>
+<ul>
+<li><a href="https://www.edpb.europa.eu/system/files/2026-01/verhaltensregeln_april_2023_de.pdf">Verhaltensregeln für private Bildungseinrichtungen (Art. 40 DSGVO)</a></li>
+<li><a href="https://www.ams.at/content/dam/download/partner/vorarlberg/800_partner_allgemeine_bestimmungen_leistungen.pdf">AMS Vorarlberg: Allgemeine Bestimmungen für Bildungsträger</a></li>
+<li><a href="https://privacy.claude.com/en/articles/7996862-how-do-i-view-and-sign-your-data-processing-addendum-dpa">Anthropic: Vertrag zur Auftragsverarbeitung</a></li>
+<li><a href="https://privacy.claude.com/en/articles/15425996-data-retention-practices-for-covered-models">Anthropic: Speicherdauer bestimmter Modelle</a></li>
+</ul>
+</main></body></html>
