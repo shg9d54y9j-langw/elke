@@ -485,7 +485,7 @@ function anzeige(f) {
 
 function fertigFenster() {
   const fehlt = offen(d), themen = aktiveThemen(d)
-  const name = el('input', { type: 'text', id: 'dateiname', value: d.dateiname || dateiname(d), autocomplete: 'off', oninput: () => setzen('dateiname', name.value) })
+  const name = el('input', { type: 'text', id: 'dateiname', value: dateiname(d), autocomplete: 'off', oninput: () => setzen('dateiname', name.value) })
   const meldung = el('p', { className: 'meldung', role: 'status' })
   const knopf = el('button', { type: 'button', className: 'haupt', onclick: async () => {
     knopf.disabled = true

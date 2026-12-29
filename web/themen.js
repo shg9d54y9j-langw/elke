@@ -314,11 +314,15 @@ export function alsBericht(d) {
   return { wahl, haken, text, datum: w('datum'), verlauf: w('verlauf'), abschnitte: { karriere: w('karriere'), case: w('case'), flucht: w('flucht'), erprobung: w('erprobung') }, bedingt }
 }
 
+const KUERZEL = { Zwischenbericht: 'ZB', Kurzbericht: 'KB' }
+
 /** Dateiname nach dem Muster der Vorlage: MNR_VNR_SV_TNKB_ZB_BBEV_BM_VN_NN_DFL */
 export function dateiname(d) {
+  // Von Hand geändert: nur das Kürzel der Berichtsart aktuell halten
+  if (d.dateiname) return d.dateiname.replace(/_(ZB|KB|ART)(?=_)/, `_${KUERZEL[d.typ] ?? 'ART'}`)
   const nr = (s, muster) => (s ?? '').match(muster)?.[1]
   return [
     nr(d.angebot, /^M (\d+)/) ?? 'MNR', nr(d.veranstaltung, /^V (\d+)/) ? `V${nr(d.veranstaltung, /^V (\d+)/)}` : 'VNR',
-    (d.svnr ?? '').replace(/\D/g, '') || 'SV', 'TNKB', d.typ === 'Kurzbericht' ? 'KB' : 'ZB', 'BBEV_BM', d.vorname || 'VN', d.nachname || 'NN', 'DFL',
+    (d.svnr ?? '').replace(/\D/g, '') || 'SV', 'TNKB', KUERZEL[d.typ] ?? 'ART', 'BBEV_BM', d.vorname || 'VN', d.nachname || 'NN', 'DFL',
   ].join('_').replace(/[^\p{L}\d_-]+/gu, '-')
 }
