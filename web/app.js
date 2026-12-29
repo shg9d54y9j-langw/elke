@@ -2,15 +2,15 @@ import { aktiveThemen, alsBericht, dateiname, datumText, offen, satzText, sichtb
 import { ANTWORTEN } from './antworten.js'
 import { verbergen } from './namen.js'
 import { vorlageLaden } from './dokument.js'
-import { aufnehmen } from './diktat.js'
+import * as plattform from './plattform.js'
 
 const SPEICHER = 'bericht', PROFIL = 'trainerin'
 const $ = s => document.querySelector(s)
 const buehne = $('#buehne')
 const MIKRO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3"/></svg>'
 
-let vorlage, status = { ki: false, diktat: false }
-let d = {}, ort = 'start'
+const status = { ki: false, diktat: false }
+let vorlage, d = {}, ort = 'start'
 let aufnahme = null // laufendes Diktat: { knopf, abbrechen }
 
 /** Kleiner Helfer zum Erzeugen von Elementen. */
@@ -28,7 +28,10 @@ function el(name, attr = {}, ...kinder) {
 // ---------- Speichern ----------
 
 function laden() {
-  try { return JSON.parse(localStorage.getItem(SPEICHER)) } catch { return null }
+  try { return JSON.parse(gemerkt(SPEICHER)) } catch { return null }
+}
+function gemerkt(name) {
+  try { return localStorage.getItem(name) } catch { return null }
 }
 let speicherUhr, anzeigeUhr
 function speichern() {
@@ -99,7 +102,7 @@ function mikrofon(feld, breit) {
     if (aufnahme) await aufnahme.beenden()
     knopf.disabled = true
     try {
-      lauf = await aufnehmen({ pegel: p => knopf.style.setProperty('--pegel', p), ende: beenden })
+      lauf = await plattform.aufnehmen({ pegel: p => knopf.style.setProperty('--pegel', p), ende: beenden })
       aufnahme = { beenden }
       zeigen(true, 'Fertig', 'Ich höre zu')
     } catch (e) {
@@ -286,12 +289,7 @@ function satzFeld(f, neu, id) {
 
 async function formulieren(f, bisher) {
   const { text, einsetzen } = kiEingabe(f)
-  const antwort = await fetch('/api/formulieren', {
-    method: 'POST',
-    body: JSON.stringify({ abschnitt: f.titel || aktiveThemen(d).find(t => t.felder.includes(f)).titel, vorgabe: f.vorgabe, stichworte: text, bisher: bisher ? verbergen(bisher, namen()).text : '' }),
-  }).catch(() => { throw new Error('Der Berichts-Helfer antwortet nicht. Bitte neu starten.') })
-  const daten = await antwort.json()
-  if (!antwort.ok) throw new Error(daten.fehler)
+  const daten = await plattform.formulieren({ abschnitt: f.titel || aktiveThemen(d).find(t => t.felder.includes(f)).titel, vorgabe: f.vorgabe, stichworte: text, bisher: bisher ? verbergen(bisher, namen()).text : '' })
   const fertig = einsetzen(daten.text), fragen = daten.rueckfragen.map(einsetzen)
   if (/\[(PERSON|NUMMER)_\d+\]/.test(fertig)) fragen.unshift('Im Text steht noch ein Platzhalter in eckigen Klammern. Bitte durch den richtigen Namen ersetzen.')
   return { text: fertig, fragen }
@@ -437,7 +435,7 @@ function themenFenster(thema) {
 function neuerBericht() {
   const heute = new Date()
   heute.setMinutes(heute.getMinutes() - heute.getTimezoneOffset())
-  d = { datum: heute.toISOString().slice(0, 10), trainerin: localStorage.getItem(PROFIL) ?? '' }
+  d = { datum: heute.toISOString().slice(0, 10), trainerin: gemerkt(PROFIL) ?? '' }
   wechseln('bericht')
 }
 
@@ -446,7 +444,7 @@ function startFenster() {
   const wer = alt && [alt.d.vorname, alt.d.nachname].filter(Boolean).join(' ')
   const neu = async () => {
     if (alt && !await fragen('Neuen Bericht beginnen?', `Der Bericht${wer ? ` von ${wer}` : ''} wird aus dem Berichts-Helfer gelöscht. Heruntergeladene Word-Dateien bleiben erhalten.`, 'Neu beginnen')) return
-    localStorage.removeItem(SPEICHER)
+    try { localStorage.removeItem(SPEICHER) } catch { /* kein Speicher, nichts zu löschen */ }
     neuerBericht()
   }
   return el('section', { className: 'fenster start' },
@@ -454,8 +452,9 @@ function startFenster() {
     el('div', { className: 'knoepfe' },
       alt && el('button', { type: 'button', className: 'haupt', onclick: () => { d = alt.d; wechseln(alt.ort) } }, wer ? `Weiter mit ${wer}` : 'Weiterschreiben'),
       el('button', { type: 'button', className: alt ? 'zweit' : 'haupt', onclick: neu }, 'Neuer Bericht')),
-    !status.ki && schluesselKasten(),
-    !status.diktat && el('p', { className: 'hilfe' }, 'Das Diktat ist noch nicht eingerichtet. Eintippen funktioniert.'))
+    plattform.HINWEIS && el('p', { className: 'fragen' }, plattform.HINWEIS),
+    !status.ki && plattform.schluesselSpeichern && schluesselKasten(),
+    ...plattform.fehlt(status).map(t => el('p', { className: 'hilfe' }, t)))
 }
 
 function schluesselKasten() {
@@ -465,8 +464,7 @@ function schluesselKasten() {
     el('h2', {}, 'KI einrichten'), el('p', { className: 'meldung' }, 'Damit aus Stichworten ganze Sätze werden, einmal den Schlüssel einfügen. Er wird nur auf diesem Computer gespeichert.'),
     el('form', { onsubmit: async e => {
       e.preventDefault()
-      const antwort = await fetch('/api/schluessel', { method: 'POST', body: JSON.stringify({ schluessel: feld.value.trim() }) }).catch(() => null)
-      if (!antwort?.ok) { meldung.textContent = antwort ? (await antwort.json()).fehler : 'Der Berichts-Helfer antwortet nicht.'; return }
+      try { await plattform.schluesselSpeichern(feld.value.trim()) } catch (fehler) { meldung.textContent = fehler.message; return }
       status.ki = true
       kasten.replaceChildren(el('p', { role: 'status' }, 'Der Schlüssel ist gespeichert.'))
     } }, feld, el('button', { type: 'submit', className: 'haupt' }, 'Speichern')), meldung)
@@ -491,11 +489,8 @@ function fertigFenster() {
     knopf.disabled = true
     try {
       const datei = await vorlage.ausfuellen(alsBericht(d))
-      const url = URL.createObjectURL(datei)
-      el('a', { href: url, download: `${name.value.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/\.docx?$/i, '') || 'Bericht'}.docx` }).click()
-      setTimeout(() => URL.revokeObjectURL(url), 60_000)
       meldung.className = 'meldung'
-      meldung.textContent = 'Das Word-Dokument liegt jetzt bei den Downloads.'
+      meldung.textContent = await plattform.sichern(datei, `${name.value.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/\.docx?$/i, '') || 'Bericht'}.docx`)
     } catch (e) {
       console.error(e)
       meldung.className = 'meldung fehler'
@@ -547,9 +542,16 @@ for (const k of document.querySelectorAll('dialog')) k.addEventListener('click',
 // ---------- Start ----------
 
 try {
-  [vorlage, status] = await Promise.all([vorlageLaden(), fetch('/api/status').then(r => r.json())])
+  // Der Status kann später noch dazukommen, dann wird die Startseite aufgefrischt
+  const spaeter = neu => {
+    Object.assign(status, neu)
+    if (vorlage && ort === 'start') buehne.replaceChildren(startFenster())
+  }
+  const [v, s] = await Promise.all([vorlageLaden(), plattform.status(spaeter)])
+  vorlage = v
+  Object.assign(status, s)
   await wechseln('start')
 } catch (e) {
   console.error(e)
-  buehne.replaceChildren(el('section', { className: 'fenster start' }, el('div', { className: 'kopftext' }, el('h1', {}, 'Der Berichts-Helfer kann nicht starten'), el('p', {}, `${e.message} Bitte die Anleitung (README) ansehen.`))))
+  buehne.replaceChildren(el('section', { className: 'fenster start' }, el('div', { className: 'kopftext' }, el('h1', {}, 'Der Berichts-Helfer kann nicht starten'), el('p', {}, e.message))))
 }

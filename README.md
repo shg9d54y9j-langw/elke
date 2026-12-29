@@ -29,6 +29,8 @@ Das voreingestellte Modell setzt voraus, dass Anthropic Anfragen 30 Tage aufbewa
 
 - `web/themen.js`: alle Themenfenster, Fragen und Zuordnungen zum Formular
 - `web/antworten.js`: die vorgefertigten Antworten unter den Textfeldern
+- `web/plattform.js`: alles, was von der Umgebung abhängt (Server, Download, Diktat)
+- `vorfuehrung/`: Vorführversion als Artifact, `python3 vorfuehrung/bauen.py zielordner` stellt sie zusammen
 - `web/dokument.js`: füllt die Word-Vorlage aus
 - `web/namen.js`: Platzhalter
 - `ki.js`: Anweisung an die KI, `diktat.js`: Spracherkennung, `server.js`: lokaler Server

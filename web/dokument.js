@@ -1,4 +1,6 @@
 // Füllt die Word-Vorlage im Browser aus. Es wird nichts verschickt.
+import { vorlageDaten } from './plattform.js'
+
 const NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 const XML = 'http://www.w3.org/XML/1998/namespace'
 
@@ -7,9 +9,7 @@ const kind = (k, n) => [...k.children].find(c => c.localName === n && c.namespac
 const wert = e => e.getAttributeNS(NS, 'val')
 
 export async function vorlageLaden() {
-  const antwort = await fetch('/vorlage.docx')
-  if (!antwort.ok) throw new Error('Die Word-Vorlage fehlt.')
-  const daten = await antwort.arrayBuffer()
+  const daten = await vorlageDaten()
   return new Vorlage(daten, await xmlLesen(await JSZip.loadAsync(daten)))
 }
 

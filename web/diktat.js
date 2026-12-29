@@ -2,7 +2,7 @@
 const RATE = 16000
 const HOECHSTENS = 10 * 60 * 1000
 
-export async function aufnehmen({ pegel, ende }) {
+export async function aufnehmen({ pegel, ende }, erkennen) {
   if (!navigator.mediaDevices) throw new Error('Kein Mikrofonzugriff')
   const strom = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } })
   const kontext = new AudioContext()
@@ -45,10 +45,7 @@ export async function aufnehmen({ pegel, ende }) {
       quelle.connect(um.destination)
       quelle.start()
       const mono = (await um.startRendering()).getChannelData(0)
-      const antwort = await fetch('/api/diktat', { method: 'POST', body: mono })
-      const daten = await antwort.json()
-      if (!antwort.ok) throw new Error(daten.fehler)
-      return daten.text
+      return erkennen(mono)
     },
   }
 }
