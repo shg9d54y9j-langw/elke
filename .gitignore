@@ -1,0 +1,6 @@
+node_modules/
+/modell-download
+/modell
+.env
+# Das Originalformular bleibt lokal und wird nicht veröffentlicht
+vorlage/*.doc*

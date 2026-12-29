@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de-AT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Berichts-Helfer</title>
+  <link rel="icon" href="/symbol.svg">
+  <link rel="stylesheet" href="/stil.css">
+  <script src="/jszip.js" defer></script>
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <header id="kopf" hidden>
+    <button id="uebersicht-auf" class="leise" type="button" aria-haspopup="dialog"><span id="wo"></span><span id="thema-name"></span></button>
+    <span id="gespeichert" role="status"></span>
+    <div id="fortschritt" role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+  </header>
+  <main id="buehne"></main>
+  <dialog id="uebersicht" aria-labelledby="ueb-titel">
+    <h2 id="ueb-titel">Alle Themen</h2>
+    <ol></ol>
+    <button type="button" class="zweit" data-zu>Schließen</button>
+  </dialog>
+  <dialog id="frage" aria-labelledby="frage-titel">
+    <h2 id="frage-titel"></h2>
+    <p></p>
+    <div class="reihe"><button type="button" class="zweit" value="nein"></button><button type="button" class="haupt" value="ja"></button></div>
+  </dialog>
+</body>
+</html>
